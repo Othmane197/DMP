@@ -1,14 +1,21 @@
-# DMP — CompuOpti Staff Scheduling & Project Allocation
-> **MSc Artificial Intelligence — Decision Modeling** (CentraleSupélec & École Centrale Casablanca)
+# CompuOpti: Multi-Objective Staff Scheduling and Project Allocation
+
+Decision Modeling course project, MSc in Artificial Intelligence (CentraleSupélec and École Centrale Casablanca).
 
 **Group:** Othmane MAAMAR, Ronita Chakraborty, Balvinder Singh
 
-Multi-objective staffing of engineers on client projects for the company *CompuOpti*.
-We compute the set of **non-dominated solutions** with an exact ε-constraint method on top of a
-Gurobi MIP, and visualise them in objective space and decision space.
+Multi-objective staffing of engineers on client projects for the company *CompuOpti*. The project computes the set of **non-dominated solutions** with an exact ε-constraint method built on a Gurobi mixed-integer program (MIP), and visualizes them in objective space and decision space.
 
-**Report (deliverable): [docs/report/CompuOpti_report.pdf](docs/report/CompuOpti_report.pdf)**, rebuilt from `results/` by `python docs/report/build_report.py`.
-Longer plain-language explanation: [docs/PROJECT_EXPLAINED.md](docs/PROJECT_EXPLAINED.md)
+- **Report:** [docs/report/CompuOpti_report.pdf](docs/report/CompuOpti_report.pdf), rebuilt from `results/` by `python docs/report/build_report.py`.
+- **Detailed explanation:** [docs/PROJECT_EXPLAINED.md](docs/PROJECT_EXPLAINED.md)
+
+## Contents
+
+- [Objectives](#objectives)
+- [Repository structure](#repository-structure)
+- [Getting started](#getting-started)
+- [Reproducing the results](#reproducing-the-results)
+- [Results](#results)
 
 ## Objectives
 
@@ -23,7 +30,7 @@ Longer plain-language explanation: [docs/PROJECT_EXPLAINED.md](docs/PROJECT_EXPL
 
 ```
 DMP/
-├── run_pareto.py              # compute + plot the non-dominated set of one instance
+├── run_pareto.py              # compute and plot the non-dominated set of one instance
 ├── certify_front.py           # per-point optimality gap (upper bounds) of an approximate front
 ├── benchmark.py               # scalability study on generated instances
 ├── data/                      # toy / medium / large instances (+ generated/)
@@ -43,19 +50,35 @@ DMP/
 └── tests/                     # pytest
 ```
 
-## Usage
+## Getting started
+
+Requirements: Python 3.11 and a Gurobi licence (a free academic licence is available to students). `gurobipy` is pinned to 13.0.3 because the package's major version must match the licence version.
 
 ```bash
-pip install -r requirements.txt          # needs a Gurobi licence (free academic licence)
+pip install -r requirements.txt
 python -m pytest -q tests
 python run_pareto.py data/toy_instance.json
+```
+
+## Reproducing the results
+
+```bash
+# Medium instance
 python run_pareto.py data/medium_instance.json --time-per-solve 300
+
+# Large instance: two runs with different lexicographic strategies
 python run_pareto.py data/large_instance.json --time-per-solve 60 --total-time 5400 --step jump
 python run_pareto.py data/large_instance.json --lex sequential --time-per-solve 60 --total-time 3600 --step jump
+
+# Merge the two runs; the output (results/large_merged) was copied to
+# results/large_merged_before_certify, which is the input of the certificate
 python run_pareto.py data/large_instance.json --merge results/large results/large_sequential
-#   -> writes results/large_merged; we copied it to results/large_merged_before_certify (input of the certificate)
+
+# Optimality certificate, then final merge
 python certify_front.py data/large_instance.json results/large_merged_before_certify --time-per-solve 120 --level 1 --global-ub 817
 python run_pareto.py data/large_instance.json --merge results/large results/large_sequential results/large_certify
+
+# Alternative secondary objectives, benchmark, figures and report
 python run_pareto.py data/toy_instance.json --secondary max_projects late_projects
 python benchmark.py
 python docs/slides/make_slide_figures.py
@@ -64,7 +87,9 @@ python docs/report/build_report.py
 
 Interrupted runs resume from `results/<instance>/checkpoint.jsonl` (certificate: `results/large_certify/certificate.jsonl`) when the same command is re-run; finished solves are replayed, not recomputed.
 
-## Results (measured, one laptop)
+## Results
+
+Measured on one laptop.
 
 | Instance | Non-dominated points | Proven complete? | Max profit | Time |
 |---|---:|---|---:|---:|
